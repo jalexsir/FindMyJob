@@ -16,8 +16,8 @@ from urllib.parse import quote
 # Найпопулярніші мови програмування — навмисно на початку списку (перші сторінки
 # вибору категорій у боті), решта — після них.
 AVAILABLE_CATEGORIES = [
-    "Python", "Java", "Kotlin", "C++", "NET", "Front End", "Node.js", "Golang", "Rust",
-    "AI/ML", "Support", "Architect", "C-level", "Copywriter",
+    "Python", "Java", "JavaNR", "Kotlin", "C++", "NET", "Front End", "Node.js", "Golang", "Rust",
+    "AI/ML", "Support", "SupportNR", "Architect", "C-level", "Copywriter",
     "Data Engineer", "Data Science", "Design", "DevOps", "Embedded",
     "Engineering Manager", "ERP/CRM", "PHP", "Hardware", "Integration",
     "Marketing", "Product Manager", "Project Manager",
@@ -30,6 +30,11 @@ AVAILABLE_CATEGORIES = [
     "Procurement", "React Native", "Ruby", "Sales", "Salesforce",
     "Scala", "Scrum Master", "SEO",
 ]
+
+# Категорії "no reservation" → назва тієї самої категорії на DOU й Djinni.
+# Беруть УСІ вакансії категорії, без фільтрів Deftech і бронювання, тож мають
+# по одному джерелу на сайт замість двох.
+NO_RESERVATION_CATEGORIES = {"JavaNR": "Java", "SupportNR": "Support"}
 
 DOU_CATEGORY_MAP = {
     "NET": ".NET", "AI/ML": "AI/ML", "Analyst": "Analyst", "Architect": "Architect",
@@ -92,6 +97,11 @@ class Variant(str, Enum):
 
     DEFTECH = "(Deftech)"
     RESERVATION = "(бронювання)"
+    UNFILTERED = "(всі)"  # лише для NO_RESERVATION_CATEGORIES
+
+
+# Різновиди звичайної категорії.
+FILTERED_VARIANTS = (Variant.DEFTECH, Variant.RESERVATION)
 
 
 @dataclass(frozen=True)
@@ -141,21 +151,48 @@ def _djinni_url(keyword: str, variant: Variant) -> str:
     )
 
 
+def _unfiltered_sources(category: str, site_category: str) -> list[FeedSource]:
+    """Джерела без фільтрів — RSS-відповідники сторінок самих сайтів:
+
+    * jobs.dou.ua/vacancies/?category=Java
+    * djinni.co/jobs/?search_type=basic-search&primary_keyword=Java
+
+    На Djinni тут `primary_keyword` (спеціалізація вакансії), а не `all_keywords`
+    (слово в тексті): без звуження до Deftech/бронювання пошук за словом тягнув
+    би чужі спеціальності.
+    """
+    value = quote(site_category)
+    return [
+        FeedSource(
+            Site.DOU, Variant.UNFILTERED, category,
+            f"https://jobs.dou.ua/vacancies/feeds/?category={value}",
+        ),
+        FeedSource(
+            Site.DJINNI, Variant.UNFILTERED, category,
+            f"https://djinni.co/jobs/rss/?search_type=basic-search&primary_keyword={value}",
+        ),
+    ]
+
+
 def build_sources_for_category(category: str) -> list[FeedSource]:
-    """Будує 4 (або 2, якщо Djinni-ключа немає) RSS-джерела для однієї категорії."""
+    """RSS-джерела однієї категорії: 4, або 2 — якщо Djinni-ключа немає чи
+    категорія з `NO_RESERVATION_CATEGORIES`."""
+    if category in NO_RESERVATION_CATEGORIES:
+        return _unfiltered_sources(category, NO_RESERVATION_CATEGORIES[category])
+
     dou_category = DOU_CATEGORY_MAP.get(category, category)
     djinni_keyword = DJINNI_KEYWORD_MAP.get(category, category.lower())
 
     sources = [
         FeedSource(Site.DOU, variant, category, _dou_url(dou_category, variant))
-        for variant in Variant
+        for variant in FILTERED_VARIANTS
     ]
     if djinni_keyword:
         sources += [
             FeedSource(
                 Site.DJINNI, variant, category, _djinni_url(djinni_keyword, variant)
             )
-            for variant in Variant
+            for variant in FILTERED_VARIANTS
         ]
     return sources
 

@@ -21,7 +21,9 @@ from datetime import date, timedelta
 
 from findmyjob.models import MergedSource, Vacancy
 
-from .categories import AVAILABLE_CATEGORIES, Site, Variant, build_sources
+from .categories import (
+    AVAILABLE_CATEGORIES, NO_RESERVATION_CATEGORIES, Site, Variant, build_sources,
+)
 from .dedup import merge_by_link, merge_by_title_and_company
 from .diagnostics import log_dedup, log_vacancy_list
 from .fetcher import FeedFetcher, FetchEvent, FetchListener
@@ -118,20 +120,22 @@ class VacancyFeedService:
         def pick(category: str, site: Site, variant: Variant) -> list[Vacancy]:
             return by_source.get((category, site, variant), [])
 
+        def merge_site(category: str, site: Site) -> list[Vacancy]:
+            # У "no reservation" один фід на сайт — зливати нема з чим.
+            if category in NO_RESERVATION_CATEGORIES:
+                return pick(category, site, Variant.UNFILTERED)
+            return merge_by_link(
+                f"Temp {site.value} {category}",
+                pick(category, site, Variant.DEFTECH),
+                pick(category, site, Variant.RESERVATION),
+            ).vacancies
+
         stage1: Stage1 = {}
         for category in categories:
             log_dedup("ЗЛИТТЯ (Етап 1): %s", category)
             feeds = CategoryFeeds(
-                djinni=merge_by_link(
-                    f"Temp Djinni {category}",
-                    pick(category, Site.DJINNI, Variant.DEFTECH),
-                    pick(category, Site.DJINNI, Variant.RESERVATION),
-                ).vacancies,
-                dou=merge_by_link(
-                    f"Temp DOU {category}",
-                    pick(category, Site.DOU, Variant.DEFTECH),
-                    pick(category, Site.DOU, Variant.RESERVATION),
-                ).vacancies,
+                djinni=merge_site(category, Site.DJINNI),
+                dou=merge_site(category, Site.DOU),
             )
 
             for vacancy in (*feeds.djinni, *feeds.dou):
@@ -153,7 +157,10 @@ class VacancyFeedService:
         log_vacancy_list(f"Final {category}", merged.vacancies)
 
         return MergedSource(
-            name=f"{category} (з бронюванням)",
+            name=(
+                category if category in NO_RESERVATION_CATEGORIES
+                else f"{category} (з бронюванням)"
+            ),
             vacancies=merged.vacancies,
             duplicates=merged.duplicates,
         )

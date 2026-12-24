@@ -10,7 +10,9 @@ from telegram import (
     InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup,
 )
 
-from findmyjob.feeds import AVAILABLE_CATEGORIES, NDA_CATEGORY, NDA_SOURCE_NAME, Site
+from findmyjob.feeds import (
+    AVAILABLE_CATEGORIES, NDA_CATEGORY, NDA_SOURCE_NAME, NO_RESERVATION_CATEGORIES, Site,
+)
 from findmyjob.models import Vacancy
 
 from . import callbacks as cb
@@ -29,9 +31,10 @@ MAX_SELECTED_CATEGORIES = 6
 # знімку незалежно від інших категорій користувача, тож поєднувати можна.
 DISPLAY_CATEGORIES = AVAILABLE_CATEGORIES + [NDA_CATEGORY]
 
-# Тимчасово доступні лише адміну — забагато вакансій не по темі, спам у
-# результатах пошуку/сповіщень для решти користувачів.
-ADMIN_ONLY_CATEGORIES = frozenset({"Java", "Kotlin"})
+# Доступні лише адміну. Java й Kotlin — тимчасово: забагато вакансій не по темі,
+# спам у результатах пошуку/сповіщень для решти користувачів. Категорії
+# "no reservation" — його особисті.
+ADMIN_ONLY_CATEGORIES = frozenset({"Java", "Kotlin", *NO_RESERVATION_CATEGORIES})
 
 
 @dataclass(frozen=True)
