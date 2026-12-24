@@ -25,7 +25,7 @@ from .categories import (
     AVAILABLE_CATEGORIES, NO_RESERVATION_CATEGORIES, Site, Variant, build_sources,
 )
 from .dedup import merge_by_link, merge_by_title_and_company
-from .diagnostics import log_dedup, log_vacancy_list
+from .diagnostics import log_category_total, log_dedup, log_vacancy_list
 from .fetcher import FeedFetcher, FetchEvent, FetchListener
 from .nda import NDA_CATEGORY, get_nda_source
 
@@ -155,6 +155,10 @@ class VacancyFeedService:
 
         merged = merge_by_title_and_company(f"Final {category}", dou, djinni)
         log_vacancy_list(f"Final {category}", merged.vacancies)
+        log_category_total(
+            category, dou=len(dou), djinni=len(djinni),
+            duplicates=merged.duplicates, total=len(merged.vacancies),
+        )
 
         return MergedSource(
             name=(
