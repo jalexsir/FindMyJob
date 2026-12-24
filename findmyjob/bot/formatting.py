@@ -7,6 +7,7 @@ import re
 from datetime import datetime
 from email.utils import parsedate_to_datetime
 
+from findmyjob.feeds import NO_RESERVATION_CATEGORIES
 from findmyjob.models import MergedSource, Vacancy
 
 from .texts import period_phrase, vacancies_word
@@ -93,9 +94,13 @@ def build_summary(sources: list[MergedSource], days: int | None, hidden_count: i
     available = sum(len(source.vacancies) for source in sources)
     total_found = available + hidden_count
 
+    # Якщо серед джерел є "no reservation", загальна цифра вже не лише про
+    # вакансії з бронюванням — тоді цього не стверджуємо.
+    unfiltered = any(source.name in NO_RESERVATION_CATEGORIES for source in sources)
     header = (
         f"{period_phrase(days).capitalize()} знайдено - "
-        f"{total_found} {vacancies_word(total_found)} з бронюванням"
+        f"{total_found} {vacancies_word(total_found)}"
+        f"{'' if unfiltered else ' з бронюванням'}"
     )
     if hidden_count:
         header = (

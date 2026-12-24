@@ -2,7 +2,8 @@
 
 Джерел рівно чотири — DOU і Djinni × Deftech і бронювання, — але кожне з них
 опитується окремо для КОЖНОЇ обраної категорії. Тобто при двох категоріях буде
-вісім запитів, а людині все одно треба показати чотири значки.
+вісім запитів, а людині все одно треба показати чотири значки. Виняток —
+категорії "no reservation" (JavaNR, SupportNR): вони мають власний різновид III.
 
 Тому події від фетчера зводяться за парою (сайт, різновид): значок джерела
 стає підсумковим тоді, коли по ньому відзвітували всі категорії, і успішним —
@@ -29,13 +30,13 @@ ICON_OK = "✅"
 ICON_FAIL = "❌"
 
 # Римська цифра замість назви різновиду: рядок має влізти в один екран.
-_NUMERAL = {Variant.DEFTECH: "I", Variant.RESERVATION: "II"}
+_NUMERAL = {Variant.DEFTECH: "I", Variant.RESERVATION: "II", Variant.UNFILTERED: "III"}
 
 # Порядок у рядку фіксований — щоб значки не стрибали між оновленнями.
 DISPLAY_ORDER = [
     (site, variant)
     for site in (Site.DJINNI, Site.DOU)
-    for variant in (Variant.DEFTECH, Variant.RESERVATION)
+    for variant in (Variant.DEFTECH, Variant.RESERVATION, Variant.UNFILTERED)
 ]
 
 # Роздільник між джерелами в рядку стану.
