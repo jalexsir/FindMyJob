@@ -215,11 +215,14 @@ class ChatSession:
     def first_tracked_message_id(self) -> int | None:
         return self._chat_data.get(self.KEY_FIRST_TRACKED)
 
-    def forget_tracked(self) -> None:
-        """Скидає межу — усе, що було до цього, вже видалено."""
-        if self.first_tracked_message_id is None:
+    def reset_tracked(self, message_id: int) -> None:
+        """Піднімає межу до `message_id` — усе, що було раніше, вже прибрано.
+
+        На відміну від `track()`, який межу лише опускає.
+        """
+        if self.first_tracked_message_id == message_id:
             return
-        self._chat_data[self.KEY_FIRST_TRACKED] = None
+        self._chat_data[self.KEY_FIRST_TRACKED] = message_id
         self._save_anchors()
 
     @property
