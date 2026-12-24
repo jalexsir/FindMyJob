@@ -155,7 +155,7 @@
    ```bash
    journalctl -u findmyjob-bot --since "24 hours ago" | grep "завантажено"
    journalctl -u findmyjob-bot --since "24 hours ago" | grep "feeds.fetcher"
-   journalctl -u findmyjob-bot --since "24 hours ago" | grep "FILTER" | tail -40
+   journalctl -u findmyjob-bot --since "24 hours ago" | grep "ФІДИ" | tail -40
    ```
    Формат рядка про помилку тепер містить номер спроби: `(спроба 1/3)`.
 

@@ -5,8 +5,12 @@
 * `FEED_DEBUG` — повний дамп сирого RSS XML на кожен фід. Вмикай тільки для
   дебагу: на кожен запит користувача це десятки-сотні рядків у лог.
 * `DEDUP_DEBUG` — етапи дедуплікації (списки перед злиттям, які саме дублікати
-  видалено, фінальний результат). Значно вужче й тихіше, увімкнено за
-  замовчуванням.
+  видалено, фінальний результат). Кожна вакансія потрапляє в лог до трьох
+  разів — і при пошуку, і щогодини в розсилці, — тож вмикай лише тоді, коли
+  треба з'ясувати, чому конкретну вакансію злило чи не злило.
+
+У звичайному режимі від фетчу лишається один підсумковий рядок на категорію —
+`log_category_total`.
 """
 
 from __future__ import annotations
@@ -20,13 +24,23 @@ if TYPE_CHECKING:  # pragma: no cover — лише для анотацій
 logger = logging.getLogger(__name__)
 
 FEED_DEBUG = False
-DEDUP_DEBUG = True
+DEDUP_DEBUG = False
 
 
 def log_feed(message: str, *args) -> None:
     """Детальне логування RSS-запитів/парсингу."""
     if FEED_DEBUG:
         logger.info(message, *args)
+
+
+def log_category_total(
+    category: str, *, dou: int, djinni: int, duplicates: int, total: int
+) -> None:
+    """Підсумок по категорії — пишеться завжди, незалежно від перемикачів."""
+    logger.info(
+        "[ФІДИ] %s: DOU %d, Djinni %d, дублікатів %d, разом %d",
+        category, dou, djinni, duplicates, total,
+    )
 
 
 def log_dedup(message: str, *args) -> None:
